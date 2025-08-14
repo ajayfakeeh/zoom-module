@@ -25,6 +25,7 @@ class HomeScreen extends StatelessWidget {
             "displayName": zoomArgs!['displayName'],
             "roleType": zoomArgs!['roleType'],
             "sessionTimeout": zoomArgs!['sessionTimeout'],
+            "isLobbyRequired": zoomArgs!['isLobbyRequired'],
           },
         ),
         builder: (context, snapshot) {

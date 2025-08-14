@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:zoom_module/home_screen.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // 🧱 Enable immersive sticky UI mode: full screen with transient system bars.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
 
   // 🎨 Customize system UI overlays for dark mode (dark background, light icons).
   SystemChrome.setSystemUIOverlayStyle(
@@ -22,6 +23,7 @@ void main() {
 
   runApp(const MyApp());
 }
+
 
 /// The root widget of the app.
 /// Handles receiving method calls from native code to start Zoom sessions.

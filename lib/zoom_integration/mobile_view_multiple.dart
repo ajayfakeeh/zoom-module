@@ -15,6 +15,8 @@ class MobileViewMultiple extends StatefulWidget {
   final VoidCallback onLeaveSession;
   final Function(bool, bool, bool) onStateUpdate;
   final ZoomVideoSdk zoom;
+  final Map<String, String> sessionDetails;
+
 
   const MobileViewMultiple({
     super.key,
@@ -25,7 +27,7 @@ class MobileViewMultiple extends StatefulWidget {
     required this.isScreenSharing,
     required this.onLeaveSession,
     required this.onStateUpdate,
-    required this.zoom,
+    required this.zoom, required this.sessionDetails,
   });
 
   @override
@@ -152,6 +154,7 @@ class _MobileViewMultipleState extends State<MobileViewMultiple> {
             zoom: widget.zoom,
             onStateUpdate: widget.onStateUpdate,
             users: widget.users,
+            sessionDetails: widget.sessionDetails,
           ),
         ],
       ),

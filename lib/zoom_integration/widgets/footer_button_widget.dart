@@ -3,6 +3,7 @@ import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk_user.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:zoom_module/zoom_integration/chat_sheet.dart';
+import 'package:zoom_module/zoom_integration/lobby/host_admit_screen.dart';
 import 'package:zoom_module/zoom_integration/participants_screen.dart';
 import 'package:zoom_module/zoom_integration/utils/chat_manager.dart';
 import 'package:zoom_module/zoom_integration/widgets/zoom_info_bottom_sheet.dart';
@@ -15,6 +16,7 @@ class FooterButtonWidget extends StatefulWidget {
   final Function(bool, bool, bool) onStateUpdate;
   final ZoomVideoSdk zoom;
   final List<ZoomVideoSdkUser> users;
+  final Map<String, String> sessionDetails;
 
   const FooterButtonWidget({
     super.key,
@@ -24,7 +26,7 @@ class FooterButtonWidget extends StatefulWidget {
     required this.onLeaveSession,
     required this.onStateUpdate,
     required this.zoom,
-    required this.users,
+    required this.users, required this.sessionDetails,
   });
 
   @override
@@ -151,6 +153,15 @@ class _FooterButtonWidgetState extends State<FooterButtonWidget> {
                       isScrollControlled: true,
                       builder: (context) => ZoomInfoBottomSheet(zoom: zoom),
                     );
+                  } else if (value == "Lobby") {
+                    var sessionName = await zoom.session.getSessionName();
+                    showModalBottomSheet(
+                      context: context,
+                      backgroundColor: Colors.transparent,
+                      isScrollControlled: true,
+                      builder: (context) =>
+                          HostAdmitScreen(sessionName: sessionName ?? ","),
+                    );
                   }
                 },
                 itemBuilder: (context) => [
@@ -178,6 +189,23 @@ class _FooterButtonWidgetState extends State<FooterButtonWidget> {
                         SizedBox(width: 10),
                         Text(
                           'Session Info',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if(widget.sessionDetails['isLobbyRequired'] == 'true')
+                  PopupMenuItem(
+                    value: 'Lobby',
+                    child: Row(
+                      children: const [
+                        Icon(Icons.approval, color: Colors.white),
+                        SizedBox(width: 10),
+                        Text(
+                          'Waiting Lobby',
                           style: TextStyle(
                             fontWeight: FontWeight.w500,
                             color: Colors.white,

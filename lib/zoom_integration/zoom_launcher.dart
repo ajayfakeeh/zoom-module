@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
 import 'package:zoom_module/zoom_integration/video_chat.dart';
@@ -39,5 +40,9 @@ class ZoomLauncher {
 
   static void resetSDKState() {
     _isSDKInitialized = false;
+  }
+
+  Future<void> signInWithFirebase() async {
+    await FirebaseAuth.instance.signInAnonymously();
   }
 }

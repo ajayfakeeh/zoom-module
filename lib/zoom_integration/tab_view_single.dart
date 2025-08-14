@@ -19,6 +19,7 @@ class TabViewSingle extends StatefulWidget {
   final Function(bool, bool, bool) onStateUpdate;
   final ZoomVideoSdk zoom;
   final bool isTabView;
+  final Map<String, String> sessionDetails;
 
   const TabViewSingle({
     super.key,
@@ -32,6 +33,7 @@ class TabViewSingle extends StatefulWidget {
     required this.onStateUpdate,
     required this.zoom,
     required this.isTabView,
+    required this.sessionDetails,
   });
 
   @override
@@ -151,6 +153,7 @@ class _TabViewSingleState extends State<TabViewSingle> {
         onStateUpdate: widget.onStateUpdate,
         zoom: widget.zoom,
         localUserId: localUserId ?? "",
+        sessionDetails: widget.sessionDetails,
       );
     }
 
@@ -201,6 +204,7 @@ class _TabViewSingleState extends State<TabViewSingle> {
             zoom: widget.zoom,
             onStateUpdate: widget.onStateUpdate,
             users: widget.users,
+            sessionDetails: widget.sessionDetails,
           ),
         ],
       ),

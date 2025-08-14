@@ -15,6 +15,8 @@ class TabViewMultiple extends StatefulWidget {
   final VoidCallback onLeaveSession;
   final Function(bool, bool, bool) onStateUpdate;
   final ZoomVideoSdk zoom; // Add this
+  final Map<String, String> sessionDetails;
+
 
   const TabViewMultiple({
     super.key,
@@ -26,7 +28,7 @@ class TabViewMultiple extends StatefulWidget {
     required this.isScreenSharing,
     required this.onLeaveSession,
     required this.onStateUpdate,
-    required this.zoom,
+    required this.zoom, required this.sessionDetails,
   });
 
   @override
@@ -133,6 +135,7 @@ class _TabViewMultipleState extends State<TabViewMultiple> {
             zoom: widget.zoom,
             onStateUpdate: widget.onStateUpdate,
             users: widget.users,
+            sessionDetails: widget.sessionDetails,
           ),
         ],
       ),

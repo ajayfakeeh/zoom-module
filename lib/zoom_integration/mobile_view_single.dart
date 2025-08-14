@@ -16,6 +16,8 @@ class MobileViewSingle extends StatefulWidget {
   final VoidCallback onLeaveSession;
   final Function(bool, bool, bool) onStateUpdate;
   final ZoomVideoSdk zoom;
+  final Map<String, String> sessionDetails;
+
 
   const MobileViewSingle({
     super.key,
@@ -27,7 +29,7 @@ class MobileViewSingle extends StatefulWidget {
     required this.isScreenSharing,
     required this.onLeaveSession,
     required this.onStateUpdate,
-    required this.zoom,
+    required this.zoom, required this.sessionDetails,
   });
 
   @override
@@ -135,6 +137,7 @@ class _MobileViewSingleState extends State<MobileViewSingle> {
         isScreenSharing: widget.isScreenSharing,
         onStateUpdate: widget.onStateUpdate,
         zoom: widget.zoom,
+        sessionDetails: widget.sessionDetails,
       );
     }
 
@@ -178,6 +181,7 @@ class _MobileViewSingleState extends State<MobileViewSingle> {
             zoom: widget.zoom,
             onStateUpdate: widget.onStateUpdate,
             users: widget.users,
+            sessionDetails: widget.sessionDetails,
           ),
         ],
       ),

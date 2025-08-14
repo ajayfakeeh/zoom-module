@@ -1,18 +1,24 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk_user.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk_event_listener.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+
+import 'package:zoom_module/zoom_integration/lobby/host_admit_screen.dart';
+import 'package:zoom_module/zoom_integration/lobby/participants_waiting_screen.dart';
+import 'package:zoom_module/zoom_integration/lobby/waiting_count.dart';
 import 'package:zoom_module/zoom_integration/mobile_view_single.dart';
 import 'package:zoom_module/zoom_integration/tab_view_single.dart';
+import 'package:zoom_module/zoom_integration/services/firebase_service.dart';
 import 'package:zoom_module/zoom_integration/utils/chat_manager.dart';
 import 'package:zoom_module/zoom_integration/utils/jwt.dart';
-import 'package:zoom_module/zoom_integration/widgets/loading_widget.dart';
 
 class Videochat extends StatefulWidget {
   final String appKey;
@@ -44,9 +50,34 @@ class _VideochatState extends State<Videochat> {
   bool isScreenSharing = false;
   List<StreamSubscription> subscriptions = [];
 
+  final FirebaseService fs = FirebaseService();
+
+  String? _firebaseUid;
+  DatabaseReference? _myWaitingDocRef;
+  StreamSubscription? _myWaitingSub;
+  bool _isWaiting = false;
+
+  // Host waiting-room listener & counter
+  StreamSubscription? _waitingRoomListener;
+  int _waitingCount = 0;
+  DateTime _lastSnackShownAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  bool get _isHost {
+    final role = widget.sessionDetails['roleType'] ?? '';
+    return role.toLowerCase() == 'host' ||
+        role == '1' ||
+        role.toLowerCase() == 'admin';
+  }
+
+  bool get _isLobbyRequired {
+    final lobbyFlag = widget.sessionDetails['isLobbyRequired'] ?? 'false';
+    return lobbyFlag.toLowerCase() == 'true';
+  }
+
   @override
   void initState() {
     super.initState();
+    _initFirebase();
     if (Platform.isAndroid) _checkPermissions();
 
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -58,10 +89,45 @@ class _VideochatState extends State<Videochat> {
     ));
   }
 
+  Future<void> _initFirebase() async {
+    try {
+      _firebaseUid = await fs.ensureSignedInAnonymously();
+      if (_isHost && _isLobbyRequired) {
+        await fs.createSessionDocIfNotExists(
+          sessionName: widget.sessionDetails['sessionName']!,
+          hostUid: _firebaseUid!,
+        );
+      }
+      if (mounted) setState(() {});
+    } catch (e) {
+      debugPrint("Firebase init error: $e");
+    }
+  }
+
   @override
   void dispose() {
+    _stopWaitingRoomListener();
+    _withdrawRequest();
     _leaveSession();
     super.dispose();
+  }
+
+  Future<void> _withdrawRequest() async {
+    try {
+      await _myWaitingSub?.cancel();
+      _myWaitingSub = null;
+
+      if (_myWaitingDocRef != null) {
+        await _myWaitingDocRef!.remove();
+        _myWaitingDocRef = null;
+      }
+    } catch (e) {
+      debugPrint('withdraw request error: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isWaiting = false);
+      }
+    }
   }
 
   Future<void> _checkPermissions() async {
@@ -95,7 +161,6 @@ class _VideochatState extends State<Videochat> {
     final isVideoOnState = await mySelf.videoStatus?.isOn() ?? false;
 
     ChatManager().initialize(mySelf.userId, eventListener);
-
     WakelockPlus.enable();
 
     setState(() {
@@ -104,18 +169,17 @@ class _VideochatState extends State<Videochat> {
       isMuted = isMutedState;
       isVideoOn = isVideoOnState;
       users = [mySelf, ...remoteUsers];
+      _isWaiting = false;
     });
 
-    debugPrint("Session joined. Users: ${users.length}");
+    if (_isHost && _isLobbyRequired) _startWaitingRoomListener();
   }
 
   Future<void> _handleSessionLeave(dynamic data) async {
-    debugPrint('Session left: $data');
     _leaveSession();
   }
 
   Future<void> _updateUserList(dynamic data) async {
-    debugPrint('User join/leave event: $data');
     if (!mounted) return;
 
     final mySelf = await zoom.session.getMySelf();
@@ -126,7 +190,6 @@ class _VideochatState extends State<Videochat> {
 
     setState(() {
       users = List<ZoomVideoSdkUser>.from(allUsers);
-      debugPrint('Users updated in UI: ${users.length}');
     });
   }
 
@@ -146,10 +209,8 @@ class _VideochatState extends State<Videochat> {
 
   Future<void> _handleAudioChange(dynamic data) async {
     if (!mounted) return;
-
     final mySelf = await zoom.session.getMySelf();
     final muted = await mySelf?.audioStatus?.isMuted() ?? true;
-
     setState(() {
       isMuted = muted;
     });
@@ -157,47 +218,82 @@ class _VideochatState extends State<Videochat> {
 
   void _handleActiveSpeakerChange(dynamic data) {
     if (!mounted) return;
-
     final String? userId = data['userId'] as String?;
     setState(() {
       activeSpeakerId = userId;
     });
   }
 
-  // void _handleActiveSpeakerChange(dynamic data) {
-  //   if (!mounted) return;
-  //
-  //   dynamic changedUsersRaw = data['changedUsers'];
-  //   List<dynamic>? changedUsers;
-  //
-  //   if (changedUsersRaw is String) {
-  //     // Decode JSON string if necessary
-  //     changedUsers = jsonDecode(changedUsersRaw) as List<dynamic>?;
-  //   } else if (changedUsersRaw is List<dynamic>) {
-  //     changedUsers = changedUsersRaw;
-  //   } else {
-  //     changedUsers = null;
-  //   }
-  //
-  //   if (changedUsers == null || changedUsers.isEmpty) return;
-  //
-  //   final String? newActiveSpeakerId = changedUsers[0]['userId'] as String?;
-  //   if (newActiveSpeakerId == null) return;
-  //
-  //   setState(() {
-  //     activeSpeakerId = newActiveSpeakerId;
-  //   });
-  //
-  // }
-  //
-
   void _handleShareChange(dynamic data) {
     if (!mounted) return;
-
     final bool sharing = data['isSharing'] ?? false;
     setState(() {
       isScreenSharing = sharing;
     });
+  }
+
+  void _startWaitingRoomListener() {
+    if (!_isHost || !_isLobbyRequired) return;
+    _stopWaitingRoomListener();
+
+    final waitingRef = fs.waitingRoomCollection(
+      sessionName: widget.sessionDetails['sessionName']!,
+    );
+
+    _waitingRoomListener = waitingRef.onValue.listen((event) {
+      if (!mounted) return;
+
+      final value = event.snapshot.value;
+      int newCount = 0;
+
+      if (value is Map) {
+        newCount = value.entries
+            .where((e) =>
+        e.value is Map && (e.value['status'] == 'waiting'))
+            .length;
+      }
+
+      if (_waitingCount != newCount) {
+        setState(() => _waitingCount = newCount);
+
+        final now = DateTime.now();
+        final elapsed = now.difference(_lastSnackShownAt);
+        if (newCount > 0 && elapsed.inSeconds >= 2) {
+          _lastSnackShownAt = now;
+
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.hideCurrentSnackBar();
+
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('$newCount participant(s) waiting'),
+              action: SnackBarAction(
+                label: 'Admit Now',
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: Colors.transparent,
+                    isScrollControlled: true,
+                    builder: (context) => HostAdmitScreen(
+                      sessionName:
+                      widget.sessionDetails['sessionName'] ?? ",",
+                    ),
+                  );
+                },
+              ),
+              duration: const Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    });
+  }
+
+  void _stopWaitingRoomListener() {
+    _waitingRoomListener?.cancel();
+    _waitingRoomListener = null;
+    _waitingCount = 0;
   }
 
   Future<void> startSession() async {
@@ -208,7 +304,6 @@ class _VideochatState extends State<Videochat> {
     });
 
     try {
-      // Cancel existing listeners if any
       for (var sub in subscriptions) {
         sub.cancel();
       }
@@ -232,7 +327,7 @@ class _VideochatState extends State<Videochat> {
           audioOptions: {"connect": true, "mute": true},
           videoOptions: {"localVideoOn": true},
           sessionIdleTimeoutMins:
-              int.parse(widget.sessionDetails['sessionTimeout']!),
+          int.parse(widget.sessionDetails['sessionTimeout']!),
         ),
       );
     } catch (e) {
@@ -246,6 +341,8 @@ class _VideochatState extends State<Videochat> {
   Future<void> _leaveSession() async {
     WakelockPlus.disable();
 
+    _stopWaitingRoomListener();
+
     for (var sub in subscriptions) {
       sub.cancel();
     }
@@ -253,7 +350,7 @@ class _VideochatState extends State<Videochat> {
 
     if (isInSession) {
       try {
-        await zoom.leaveSession(false);
+        await zoom.leaveSession(_isHost ? true : false);
       } catch (e) {
         debugPrint('Error leaving session: $e');
       }
@@ -268,17 +365,67 @@ class _VideochatState extends State<Videochat> {
         isMuted = true;
         isVideoOn = false;
         isScreenSharing = false;
+        _isWaiting = false;
       });
     }
     ChatManager().dispose();
   }
 
+  Future<void> _requestJoinViaFirebase() async {
+    if (_firebaseUid == null) {
+      await _initFirebase();
+    }
+
+    final sessionName = widget.sessionDetails['sessionName']!;
+    final displayName = widget.sessionDetails['displayName'] ?? 'Guest';
+
+    try {
+      _myWaitingDocRef = fs.waitingRoomDocRef(
+        sessionName: sessionName,
+        uid: _firebaseUid!,
+      );
+
+      await _myWaitingDocRef!.update({
+        'uid': _firebaseUid,
+        'displayName': displayName,
+        'status': 'waiting',
+        'joinedAt': ServerValue.timestamp,
+      });
+
+      if (mounted) setState(() => _isWaiting = true);
+
+      await _myWaitingSub?.cancel();
+      _myWaitingSub = _myWaitingDocRef!.onValue.listen((event) async {
+        if (!event.snapshot.exists) return;
+        final data = event.snapshot.value;
+        if (data is! Map) return;
+
+        final status = (data['status'] as String?) ?? 'waiting';
+        if (status == 'approved') {
+          await _myWaitingSub?.cancel();
+          _myWaitingSub = null;
+          await startSession();
+        } else if (status == 'denied') {
+          await _myWaitingSub?.cancel();
+          _myWaitingSub = null;
+          if (mounted) {
+            setState(() => _isWaiting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Host denied your request')),
+            );
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint("Error in _requestJoinViaFirebase: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-    double aspectRatio = screenWidth / screenHeight;
-    debugPrint("aspect ratio $aspectRatio");
+    final screen = MediaQuery.of(context).size;
+    final aspectRatio = screen.width / screen.height;
+
     return WillPopScope(
       onWillPop: () async {
         if (isInSession) {
@@ -292,57 +439,131 @@ class _VideochatState extends State<Videochat> {
         body: Center(
           child: isInSession == false
               ? isLoading
-                  ? LoadingWidget(text: 'Connecting to session...')
-                  : ElevatedButton(
-                      onPressed: startSession,
-                      child: Text('Start Session'),
-                    )
+              ? const Center(child: CircularProgressIndicator())
+              : _isWaiting
+              ? ParticipantsWaitingScreen(
+            sessionName:
+            widget.sessionDetails['sessionName'] ?? "",
+            displayName:
+            widget.sessionDetails['displayName'] ?? "",
+            firebaseService: fs,
+            onCancel: _withdrawRequest,
+          )
+              : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ElevatedButton(
+                onPressed: _isHost
+                    ? startSession
+                    : _isLobbyRequired
+                    ? _requestJoinViaFirebase
+                    : startSession,
+                child: Text(
+                  _isHost
+                      ? 'Start Session (Host)'
+                      : _isLobbyRequired
+                      ? 'Request to Join'
+                      : 'Join Session',
+                ),
+              ),
+            ],
+          )
               : isInSession && users.isEmpty
-                  ? LoadingWidget(text: 'Loading video...')
-                  : aspectRatio > .5
-                      ? TabViewSingle(
-                          users: users,
-                          activeSpeakerId: activeSpeakerId,
-                          onSpeakerChange: (userId) {
-                            setState(() {
-                              activeSpeakerId = userId;
-                            });
-                          },
-                          isMuted: isMuted,
-                          isVideoOn: isVideoOn,
-                          isScreenSharing: isScreenSharing,
-                          onLeaveSession: _leaveSession,
-                          zoom: zoom,
-                          isTabView: true,
-                          onStateUpdate: (muted, video, screen) {
-                            setState(() {
-                              isMuted = muted;
-                              isVideoOn = video;
-                              isScreenSharing = screen;
-                            });
-                          },
-                        )
-                      : MobileViewSingle(
-                          users: users,
-                          activeSpeakerId: activeSpeakerId,
-                          onSpeakerChange: (userId) {
-                            setState(() {
-                              activeSpeakerId = userId;
-                            });
-                          },
-                          isMuted: isMuted,
-                          isVideoOn: isVideoOn,
-                          isScreenSharing: isScreenSharing,
-                          onLeaveSession: _leaveSession,
-                          zoom: zoom,
-                          onStateUpdate: (muted, video, screen) {
-                            setState(() {
-                              isMuted = muted;
-                              isVideoOn = video;
-                              isScreenSharing = screen;
-                            });
-                          },
-                        ),
+              ? const Center(child: CircularProgressIndicator())
+              : aspectRatio > .5
+              ? Column(
+            children: [
+              Expanded(
+                child: TabViewSingle(
+                  users: users,
+                  activeSpeakerId: activeSpeakerId,
+                  onSpeakerChange: (userId) {
+                    setState(() => activeSpeakerId = userId);
+                  },
+                  isMuted: isMuted,
+                  isVideoOn: isVideoOn,
+                  isScreenSharing: isScreenSharing,
+                  onLeaveSession: _leaveSession,
+                  zoom: zoom,
+                  isTabView: true,
+                  onStateUpdate: (muted, video, screen) {
+                    setState(() {
+                      isMuted = muted;
+                      isVideoOn = video;
+                      isScreenSharing = screen;
+                    });
+                  },
+                  sessionDetails: widget.sessionDetails,
+                ),
+              ),
+              WaitingCountFooter(
+                waitingCount:
+                _isHost && _isLobbyRequired ? _waitingCount : 0,
+                onTapAdmit: _isHost &&
+                    _isLobbyRequired &&
+                    _waitingCount > 0
+                    ? () {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: Colors.transparent,
+                    isScrollControlled: true,
+                    builder: (context) => HostAdmitScreen(
+                      sessionName:
+                      widget.sessionDetails['sessionName'] ??
+                          ",",
+                    ),
+                  );
+                }
+                    : null,
+              ),
+            ],
+          )
+              : Column(
+            children: [
+              Expanded(
+                child: MobileViewSingle(
+                  users: users,
+                  activeSpeakerId: activeSpeakerId,
+                  onSpeakerChange: (userId) {
+                    setState(() => activeSpeakerId = userId);
+                  },
+                  isMuted: isMuted,
+                  isVideoOn: isVideoOn,
+                  isScreenSharing: isScreenSharing,
+                  onLeaveSession: _leaveSession,
+                  zoom: zoom,
+                  onStateUpdate: (muted, video, screen) {
+                    setState(() {
+                      isMuted = muted;
+                      isVideoOn = video;
+                      isScreenSharing = screen;
+                    });
+                  },
+                  sessionDetails: widget.sessionDetails,
+                ),
+              ),
+              WaitingCountFooter(
+                waitingCount:
+                _isHost && _isLobbyRequired ? _waitingCount : 0,
+                onTapAdmit: _isHost &&
+                    _isLobbyRequired &&
+                    _waitingCount > 0
+                    ? () {
+                  showModalBottomSheet(
+                    context: context,
+                    backgroundColor: Colors.transparent,
+                    isScrollControlled: true,
+                    builder: (context) => HostAdmitScreen(
+                      sessionName:
+                      widget.sessionDetails['sessionName'] ??
+                          ",",
+                    ),
+                  );
+                }
+                    : null,
+              ),
+            ],
+          ),
         ),
       ),
     );
