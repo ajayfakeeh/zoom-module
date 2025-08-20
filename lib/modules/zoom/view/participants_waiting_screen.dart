@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:zoom_module/zoom_integration/services/firebase_service.dart';
+import 'package:zoom_module/services/firebase_service.dart';
 
 class ParticipantsWaitingScreen extends StatelessWidget {
   final String sessionName;
@@ -20,8 +20,10 @@ class ParticipantsWaitingScreen extends StatelessWidget {
     return Container(
       color: Colors.black,
       padding: const EdgeInsets.all(24),
+      alignment: Alignment.center,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(Icons.hourglass_bottom, color: Colors.white, size: 48),
           const SizedBox(height: 16),

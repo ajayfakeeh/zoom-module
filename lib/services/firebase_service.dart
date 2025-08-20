@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 
 class FirebaseService {
@@ -8,13 +9,17 @@ class FirebaseService {
 
   final FirebaseAuth auth = FirebaseAuth.instance;
 
-  // If you use a regional RTDB instance, ensure it's configured in your app initialization.
-  // final db = FirebaseDatabase.instanceFor(app: Firebase.app(), databaseURL: 'https://<yourdb>.asia-southeast1.firebasedatabase.app');
-  final db = FirebaseDatabase.instance;
+  // ✅ Explicitly use your asia-southeast1 database URL
+  final db = FirebaseDatabase.instanceFor(
+    app: Firebase.app(),
+    databaseURL: 'https://zoom-a5cf9-default-rtdb.asia-southeast1.firebasedatabase.app',
+  );
 
   Future<String> ensureSignedInAnonymously() async {
     final user = auth.currentUser;
+    print("user $user");
     if (user != null) return user.uid;
+
     final cred = await auth.signInAnonymously();
     return cred.user!.uid;
   }

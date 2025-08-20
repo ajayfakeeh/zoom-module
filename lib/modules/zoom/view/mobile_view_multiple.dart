@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk_user.dart';
-import 'package:zoom_module/zoom_integration/video_full_screen.dart';
-import 'package:zoom_module/zoom_integration/widgets/footer_button_widget.dart';
-import 'package:zoom_module/zoom_integration/widgets/user_name_bottom.dart';
-import 'package:zoom_module/zoom_integration/widgets/video_widget.dart';
+import 'package:zoom_module/modules/zoom/view/widget/footer_button_widget.dart';
+import 'package:zoom_module/modules/zoom/view/widget/user_name_bottom.dart';
+import 'package:zoom_module/modules/zoom/view/widget/video_full_screen.dart';
+import 'package:zoom_module/modules/zoom/view/widget/video_widget.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
 
 class MobileViewMultiple extends StatefulWidget {
@@ -17,7 +17,6 @@ class MobileViewMultiple extends StatefulWidget {
   final ZoomVideoSdk zoom;
   final Map<String, String> sessionDetails;
 
-
   const MobileViewMultiple({
     super.key,
     required this.users,
@@ -27,7 +26,8 @@ class MobileViewMultiple extends StatefulWidget {
     required this.isScreenSharing,
     required this.onLeaveSession,
     required this.onStateUpdate,
-    required this.zoom, required this.sessionDetails,
+    required this.zoom,
+    required this.sessionDetails,
   });
 
   @override
@@ -111,7 +111,8 @@ class _MobileViewMultipleState extends State<MobileViewMultiple> {
             width: MediaQuery.of(context).size.width,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final itemWidth = 120 * (9 / 16) +
+                final itemWidth =
+                    120 * (9 / 16) +
                     6; // item width + margin * 2 (3 on left + 3 on right)
                 final totalWidth = itemWidth * widget.users.length;
                 final availableWidth = constraints.maxWidth;
@@ -167,8 +168,9 @@ class _MobileViewMultipleState extends State<MobileViewMultiple> {
       clipBehavior: Clip.antiAliasWithSaveLayer,
       decoration: BoxDecoration(
         border: Border.all(
-          color:
-              selectedUser == widget.users[index] ? Colors.blue : Colors.black,
+          color: selectedUser == widget.users[index]
+              ? Colors.blue
+              : Colors.black,
         ),
         borderRadius: BorderRadius.circular(4),
       ),

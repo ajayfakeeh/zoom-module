@@ -1,7 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
-import 'package:zoom_module/zoom_integration/video_chat.dart';
+import 'package:zoom_module/Modules/zoom/repository/zoom_repository.dart';
+import 'package:zoom_module/home_screen.dart';
+import 'package:zoom_module/modules/zoom/view/zoom_screen.dart';
+import 'package:zoom_module/services/firebase_service.dart';
+
+import 'Modules/zoom/view_model/zoom_cubit.dart';
 
 class ZoomLauncher {
   static bool _isSDKInitialized = false;
@@ -19,7 +25,9 @@ class ZoomLauncher {
         String result = await zoom.initSdk(initConfig);
         debugPrint("SDK Init result: $result");
 
-        if (result == "Success" || result == "SDK is already initialized.") {
+        if (result == "Success" ||
+            result == "SDK is already initialized." ||
+            result == "SDK initialized successfully") {
           _isSDKInitialized = true;
         } else {
           throw Exception("Zoom SDK init failed: $result");
@@ -30,11 +38,20 @@ class ZoomLauncher {
         _isSDKInitialized = true;
       }
     }
-
-    return Videochat(
-      appKey: appKey,
-      appSecret: appSecret,
-      sessionDetails: sessionDetails,
+    return BlocProvider(
+      create: (_) => ZoomCubit(
+        repo: ZoomRepository(fs: FirebaseService()),
+        appKey: appKey,
+        appSecret: appSecret,
+        sessionDetails: sessionDetails,
+      ),
+      child: HomeScreen(
+          zoomArgs: {
+            "appKey": appKey,
+            "appSecret": appSecret,
+            "sessionDetails": sessionDetails,
+          },
+          ),
     );
   }
 

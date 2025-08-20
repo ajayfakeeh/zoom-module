@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk_user.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:zoom_module/zoom_integration/chat_sheet.dart';
-import 'package:zoom_module/zoom_integration/lobby/host_admit_screen.dart';
-import 'package:zoom_module/zoom_integration/participants_screen.dart';
-import 'package:zoom_module/zoom_integration/utils/chat_manager.dart';
-import 'package:zoom_module/zoom_integration/widgets/zoom_info_bottom_sheet.dart';
+import 'package:zoom_module/modules/zoom/view/host_lobby_screen.dart';
+import 'package:zoom_module/modules/zoom/view/participants_screen.dart';
+import 'package:zoom_module/modules/zoom/view/widget/chat_sheet.dart';
+import 'package:zoom_module/modules/zoom/view/widget/zoom_info_bottom_sheet.dart';
+import 'package:zoom_module/utils/chat_manager.dart';
 
 class FooterButtonWidget extends StatefulWidget {
   final bool isMuted;
@@ -26,7 +26,8 @@ class FooterButtonWidget extends StatefulWidget {
     required this.onLeaveSession,
     required this.onStateUpdate,
     required this.zoom,
-    required this.users, required this.sessionDetails,
+    required this.users,
+    required this.sessionDetails,
   });
 
   @override
@@ -197,23 +198,24 @@ class _FooterButtonWidgetState extends State<FooterButtonWidget> {
                       ],
                     ),
                   ),
-                  if(widget.sessionDetails['isLobbyRequired'] == 'true')
-                  PopupMenuItem(
-                    value: 'Lobby',
-                    child: Row(
-                      children: const [
-                        Icon(Icons.approval, color: Colors.white),
-                        SizedBox(width: 10),
-                        Text(
-                          'Waiting Lobby',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white,
+                  if (widget.sessionDetails['isLobbyRequired'] == 'true' &&
+                      (widget.sessionDetails['roleType'] == '1'))
+                    PopupMenuItem(
+                      value: 'Lobby',
+                      child: Row(
+                        children: const [
+                          Icon(Icons.approval, color: Colors.white),
+                          SizedBox(width: 10),
+                          Text(
+                            'Waiting Lobby',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -223,12 +225,13 @@ class _FooterButtonWidgetState extends State<FooterButtonWidget> {
     );
   }
 
-  Widget footerButton(
-      {required IconData icon,
-      required String text,
-      required VoidCallback onTap,
-      bool showNotification = false,
-      Color buttonColor = Colors.white}) {
+  Widget footerButton({
+    required IconData icon,
+    required String text,
+    required VoidCallback onTap,
+    bool showNotification = false,
+    Color buttonColor = Colors.white,
+  }) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
     double aspectRatio = screenWidth / screenHeight;
@@ -239,11 +242,7 @@ class _FooterButtonWidgetState extends State<FooterButtonWidget> {
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          Icon(
-            icon,
-            color: buttonColor,
-            size: aspectRatio > .5 ? 32 : 24,
-          ),
+          Icon(icon, color: buttonColor, size: aspectRatio > .5 ? 32 : 24),
           if (showNotification)
             Positioned(
               top: -5, // Adjust to prevent overlap with button edge

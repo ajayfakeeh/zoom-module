@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk_user.dart';
-import 'package:zoom_module/zoom_integration/widgets/footer_button_widget.dart';
-import 'package:zoom_module/zoom_integration/widgets/user_name_bottom.dart';
-import 'package:zoom_module/zoom_integration/widgets/video_widget.dart';
+import 'package:zoom_module/modules/zoom/view/widget/footer_button_widget.dart';
+import 'package:zoom_module/modules/zoom/view/widget/user_name_bottom.dart';
+import 'package:zoom_module/modules/zoom/view/widget/video_widget.dart';
 
 class TabViewMultiple extends StatefulWidget {
   final List<ZoomVideoSdkUser> users;

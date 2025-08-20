@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:zoom_module/zoom_integration/zoom_launcher.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zoom_module/Modules/zoom/repository/zoom_repository.dart';
+import 'package:zoom_module/Modules/zoom/view_model/zoom_cubit.dart';
+import 'package:zoom_module/modules/zoom/view/zoom_screen.dart';
+import 'package:zoom_module/services/firebase_service.dart';
+import 'package:zoom_module/zoom_launcher.dart';
 
 class HomeScreen extends StatelessWidget {
-  final Map<String, dynamic>? zoomArgs;
+  final Map? zoomArgs;
 
   const HomeScreen({super.key, required this.zoomArgs});
 
@@ -14,29 +19,35 @@ class HomeScreen extends StatelessWidget {
       );
     }
 
-    return Scaffold(
-      body: FutureBuilder<Widget>(
-        future: ZoomLauncher.initializeAndGetVideoChatWidget(
-          appKey: zoomArgs!['appKey'],
-          appSecret: zoomArgs!['appSecret'],
-          sessionDetails: {
-            "sessionName": zoomArgs!['sessionName'],
-            "sessionPassword": zoomArgs!['sessionPassword'],
-            "displayName": zoomArgs!['displayName'],
-            "roleType": zoomArgs!['roleType'],
-            "sessionTimeout": zoomArgs!['sessionTimeout'],
-            "isLobbyRequired": zoomArgs!['isLobbyRequired'],
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => ZoomCubit(
+            repo: ZoomRepository(fs: FirebaseService()),
+            appKey: zoomArgs!['appKey'],
+            appSecret: zoomArgs!['appSecret'],
+            sessionDetails: zoomArgs!['sessionDetails'],
+          ),
+        ),
+      ],
+      child: Scaffold(
+        body: FutureBuilder<Widget>(
+          future: ZoomLauncher.initializeAndGetVideoChatWidget(
+            appKey: zoomArgs!['appKey'],
+            appSecret: zoomArgs!['appSecret'],
+            sessionDetails: zoomArgs!['sessionDetails'],
+          ),
+          builder: (context, snapshot) {
+            print("snapshot.data ${snapshot.data}");
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (snapshot.hasError) {
+              return Center(child: Text("Error: ${snapshot.error}"));
+            } else {
+              return ZoomScreen();
+            }
           },
         ),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(child: Text("Error: ${snapshot.error}"));
-          } else {
-            return snapshot.data!;
-          }
-        },
       ),
     );
   }

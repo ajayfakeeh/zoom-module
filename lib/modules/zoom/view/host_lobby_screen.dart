@@ -1,7 +1,7 @@
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:zoom_module/zoom_integration/services/firebase_service.dart';
+import 'package:zoom_module/services/firebase_service.dart';
 
 class HostAdmitScreen extends StatefulWidget {
   final String sessionName;
@@ -89,8 +89,8 @@ class _HostAdmitScreenState extends State<HostAdmitScreen> {
 
             final pendingRequests = data.entries
                 .where((e) =>
-                    e.value is Map &&
-                    ((e.value['status'] == 'waiting'))) // tolerate old writes
+            e.value is Map &&
+                ((e.value['status'] == 'waiting'))) // tolerate old writes
                 .toList();
 
             if (pendingRequests.isEmpty) {

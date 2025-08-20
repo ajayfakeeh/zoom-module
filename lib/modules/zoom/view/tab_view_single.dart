@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_zoom_videosdk/native/zoom_videosdk_user.dart';
-import 'package:zoom_module/zoom_integration/widgets/floating_user_widget.dart';
-import 'package:zoom_module/zoom_integration/mobile_view_multiple.dart';
-import 'package:zoom_module/zoom_integration/widgets/footer_button_widget.dart';
-import 'package:zoom_module/zoom_integration/widgets/video_widget.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
+import 'package:flutter_zoom_videosdk/native/zoom_videosdk_user.dart';
+import 'package:zoom_module/modules/zoom/view/tab_view_multiple.dart';
+import 'package:zoom_module/modules/zoom/view/widget/floating_user_widget.dart';
+import 'package:zoom_module/modules/zoom/view/widget/footer_button_widget.dart';
+import 'package:zoom_module/modules/zoom/view/widget/user_name_bottom.dart';
+import 'package:zoom_module/modules/zoom/view/widget/video_widget.dart';
 
-class MobileViewSingle extends StatefulWidget {
+class TabViewSingle extends StatefulWidget {
   final List<ZoomVideoSdkUser> users;
   final String? activeSpeakerId;
   final Function(String) onSpeakerChange;
@@ -16,10 +18,10 @@ class MobileViewSingle extends StatefulWidget {
   final VoidCallback onLeaveSession;
   final Function(bool, bool, bool) onStateUpdate;
   final ZoomVideoSdk zoom;
+  final bool isTabView;
   final Map<String, String> sessionDetails;
 
-
-  const MobileViewSingle({
+  const TabViewSingle({
     super.key,
     required this.users,
     this.activeSpeakerId,
@@ -29,14 +31,16 @@ class MobileViewSingle extends StatefulWidget {
     required this.isScreenSharing,
     required this.onLeaveSession,
     required this.onStateUpdate,
-    required this.zoom, required this.sessionDetails,
+    required this.zoom,
+    required this.isTabView,
+    required this.sessionDetails,
   });
 
   @override
-  State<MobileViewSingle> createState() => _MobileViewSingleState();
+  State<TabViewSingle> createState() => _TabViewSingleState();
 }
 
-class _MobileViewSingleState extends State<MobileViewSingle> {
+class _TabViewSingleState extends State<TabViewSingle> {
   ZoomVideoSdkUser? activeSpeaker;
   bool _isManualSpeakerChange = false;
   String? localUserId;
@@ -46,20 +50,23 @@ class _MobileViewSingleState extends State<MobileViewSingle> {
     super.initState();
     findActiveSpeaker();
     identifyLocalUser();
-  }
 
-  Future<void> identifyLocalUser() async {
-    final self = await widget.zoom.session.getMySelf();
-    if (self != null) {
-      setState(() {
-        localUserId = self.userId;
-      });
-    }
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.black,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
   }
 
   @override
-  void didUpdateWidget(covariant MobileViewSingle oldWidget) {
+  void didUpdateWidget(covariant TabViewSingle oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    // Skip auto speaker update if user changed it manually
     if (_isManualSpeakerChange) return;
 
     if (oldWidget.users != widget.users ||
@@ -72,7 +79,7 @@ class _MobileViewSingleState extends State<MobileViewSingle> {
     ZoomVideoSdkUser? newActiveSpeaker;
 
     if (widget.users.length == 2) {
-      newActiveSpeaker = widget.users[1]; // Remote user
+      newActiveSpeaker = widget.users[1];
     } else if (widget.activeSpeakerId != null) {
       try {
         newActiveSpeaker = widget.users
@@ -91,7 +98,16 @@ class _MobileViewSingleState extends State<MobileViewSingle> {
     }
 
     debugPrint(
-        'Active speaker: ${activeSpeaker?.userId}, Total users: ${widget.users.length}');
+        'Active speaker updated: ${activeSpeaker?.userId}, Total users: ${widget.users.length}');
+  }
+
+  Future<void> identifyLocalUser() async {
+    final self = await widget.zoom.session.getMySelf();
+    if (self != null) {
+      setState(() {
+        localUserId = self.userId;
+      });
+    }
   }
 
   void _handleManualSwitch(ZoomVideoSdkUser user) {
@@ -128,15 +144,15 @@ class _MobileViewSingleState extends State<MobileViewSingle> {
     }
 
     if (widget.users.length > 2) {
-      return MobileViewMultiple(
+      return TabViewMultiple(
         users: widget.users,
-        localUserId: localUserId ?? "",
         isMuted: widget.isMuted,
         isVideoOn: widget.isVideoOn,
         onLeaveSession: widget.onLeaveSession,
         isScreenSharing: widget.isScreenSharing,
         onStateUpdate: widget.onStateUpdate,
         zoom: widget.zoom,
+        localUserId: localUserId ?? "",
         sessionDetails: widget.sessionDetails,
       );
     }
@@ -149,30 +165,37 @@ class _MobileViewSingleState extends State<MobileViewSingle> {
       backgroundColor: Colors.black,
       body: Column(
         children: [
-          if (activeSpeaker != null)
-            Expanded(
-              child: Stack(
-                children: [
-                  VideoWidget(
-                    user: activeSpeaker!,
-                    isMainView: true,
-                    onCameraFlip: switchCamera,
-                    isLocalUser: activeSpeaker!.userId == localUserId,
-                  ),
-                  if (otherUsers.isNotEmpty)
-                    Positioned(
-                      bottom: 16,
-                      right: 16,
-                      child: FloatingUserWidget(
-                        otherUsers: otherUsers,
-                        onTap: _handleManualSwitch,
-                        switchCamera: switchCamera,
-                        localUserId: localUserId ?? "",
-                      ),
+          Expanded(
+            child: Stack(
+              children: [
+                if (activeSpeaker != null)
+                  Positioned.fill(
+                    child: VideoWidget(
+                      user: activeSpeaker!,
+                      isMainView: true,
+                      onCameraFlip: switchCamera,
+                      isLocalUser: activeSpeaker!.userId == localUserId,
+                      isTabView: true,
                     ),
-                ],
-              ),
+                  ),
+                UserNameBottom(
+                  userName: activeSpeaker?.userName ?? "",
+                  position: 16,
+                ),
+                if (otherUsers.isNotEmpty)
+                  Positioned(
+                    bottom: 16,
+                    right: 16,
+                    child: FloatingUserWidget(
+                      otherUsers: otherUsers,
+                      onTap: _handleManualSwitch,
+                      switchCamera: switchCamera,
+                      localUserId: localUserId ?? "",
+                    ),
+                  ),
+              ],
             ),
+          ),
           FooterButtonWidget(
             isMuted: widget.isMuted,
             isVideoOn: widget.isVideoOn,

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk_event_listener.dart';
 import 'package:html_unescape/html_unescape.dart';
-import 'package:zoom_module/zoom_integration/chat_sheet.dart';
+import 'package:zoom_module/modules/zoom/view/widget/chat_sheet.dart';
 
 class ChatManager {
   static final ChatManager _instance = ChatManager._internal();
@@ -69,12 +69,14 @@ class ChatManager {
 
       try {
         final jsonContent = jsonDecode(content);
-        _messages.add(ChatMessage(
-          content: jsonContent['content'] ?? content,
-          isMe: isMe,
-          contentType: jsonContent['content_type'] ?? 'Text',
-          filePath: jsonContent['file_path'] ?? '',
-        ));
+        _messages.add(
+          ChatMessage(
+            content: jsonContent['content'] ?? content,
+            isMe: isMe,
+            contentType: jsonContent['content_type'] ?? 'Text',
+            filePath: jsonContent['file_path'] ?? '',
+          ),
+        );
       } catch (e) {
         debugPrint("⚠️ Could not parse JSON content, storing raw.");
         _messages.add(ChatMessage(content: content, isMe: isMe));
@@ -82,7 +84,9 @@ class ChatManager {
 
       if (!isMe) {
         _unreadCount++;
-        debugPrint('🔔 New message received from other user. Unread count: $_unreadCount');
+        debugPrint(
+          '🔔 New message received from other user. Unread count: $_unreadCount',
+        );
       } else {
         debugPrint('📨 Message sent by self, not counted as unread.');
       }
