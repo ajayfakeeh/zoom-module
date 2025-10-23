@@ -17,8 +17,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       body: FutureBuilder<Widget>(
         future: ZoomLauncher.initializeAndGetVideoChatWidget(
-          appKey: zoomArgs!['appKey'],
-          appSecret: zoomArgs!['appSecret'],
+          jwtToken: zoomArgs!['jwtToken'],
           sessionDetails: {
             "sessionName": zoomArgs!['sessionName'],
             "sessionPassword": zoomArgs!['sessionPassword'],

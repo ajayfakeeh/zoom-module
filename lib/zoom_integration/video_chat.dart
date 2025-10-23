@@ -23,14 +23,12 @@ import 'package:zoom_module/zoom_integration/waiting_lobby/view/participants_wai
 import 'package:zoom_module/zoom_integration/zoom_launcher.dart';
 
 class Videochat extends StatefulWidget {
-  final String appKey;
-  final String appSecret;
+  final String jwtToken;
   final Map<String, String> sessionDetails;
 
   const Videochat({
     super.key,
-    required this.appKey,
-    required this.appSecret,
+    required this.jwtToken,
     required this.sessionDetails,
   });
 
@@ -309,13 +307,12 @@ class _VideochatState extends State<Videochat> {
       }
       subscriptions.clear();
 
-      final token = generateJwt(
-        widget.sessionDetails['sessionName']!,
-        widget.sessionDetails['roleType']!,
-        widget.appKey,
-        widget.appSecret,
-      );
-
+      // final token = generateJwt(
+      //   widget.sessionDetails['sessionName']!,
+      //   widget.sessionDetails['roleType']!,
+      //   widget.appKey,
+      //   widget.appSecret,
+      // );
       _setupEventListeners();
 
       // ensure SDK was initialised
@@ -332,7 +329,7 @@ class _VideochatState extends State<Videochat> {
         JoinSessionConfig(
           sessionName: widget.sessionDetails['sessionName']!,
           sessionPassword: widget.sessionDetails['sessionPassword']!,
-          token: token,
+          token: widget.jwtToken,
           userName: widget.sessionDetails['displayName']!,
           audioOptions: {"connect": true, "mute": true},
           videoOptions: {"localVideoOn": true},

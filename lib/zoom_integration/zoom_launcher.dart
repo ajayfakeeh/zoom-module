@@ -11,8 +11,7 @@ class ZoomLauncher {
   /// Initializes SDK (only once) and returns the Videochat widget.
   /// Throws on init failure.
   static Future<Widget> initializeAndGetVideoChatWidget({
-    required String appKey,
-    required String appSecret,
+    required String jwtToken,
     required Map<String, String> sessionDetails,
   }) async {
     if (!isSDKInitialized) {
@@ -36,8 +35,7 @@ class ZoomLauncher {
 
     // Only return Videochat after successful init
     return Videochat(
-      appKey: appKey,
-      appSecret: appSecret,
+      jwtToken: jwtToken,
       sessionDetails: sessionDetails,
     );
   }
