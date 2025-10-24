@@ -153,16 +153,17 @@ class _FooterButtonWidgetState extends State<FooterButtonWidget> {
                       isScrollControlled: true,
                       builder: (context) => ZoomInfoBottomSheet(zoom: zoom),
                     );
-                  } else if (value == "Lobby") {
-                    var sessionName = await zoom.session.getSessionName();
-                    showModalBottomSheet(
-                      context: context,
-                      backgroundColor: Colors.transparent,
-                      isScrollControlled: true,
-                      builder: (context) =>
-                          HostAdmitScreen(sessionName: sessionName ?? ","),
-                    );
                   }
+                  // else if (value == "Lobby") {
+                  //   var sessionName = await zoom.session.getSessionName();
+                  //   showModalBottomSheet(
+                  //     context: context,
+                  //     backgroundColor: Colors.transparent,
+                  //     isScrollControlled: true,
+                  //     builder: (context) =>
+                  //         HostAdmitScreen(sessionName: sessionName ?? ","),
+                  //   );
+                  // }
                 },
                 itemBuilder: (context) => [
                   PopupMenuItem(
@@ -197,23 +198,23 @@ class _FooterButtonWidgetState extends State<FooterButtonWidget> {
                       ],
                     ),
                   ),
-                  if(widget.sessionDetails['isLobbyRequired'] == 'true')
-                  PopupMenuItem(
-                    value: 'Lobby',
-                    child: Row(
-                      children: const [
-                        Icon(Icons.approval, color: Colors.white),
-                        SizedBox(width: 10),
-                        Text(
-                          'Waiting Lobby',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  // if(widget.sessionDetails['isLobbyRequired'] == 'true')
+                  // PopupMenuItem(
+                  //   value: 'Lobby',
+                  //   child: Row(
+                  //     children: const [
+                  //       Icon(Icons.approval, color: Colors.white),
+                  //       SizedBox(width: 10),
+                  //       Text(
+                  //         'Waiting Lobby',
+                  //         style: TextStyle(
+                  //           fontWeight: FontWeight.w500,
+                  //           color: Colors.white,
+                  //         ),
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
                 ],
               ),
             ),

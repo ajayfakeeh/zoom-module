@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
-import 'package:firebase_database/firebase_database.dart';
+// import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
@@ -50,10 +50,10 @@ class _VideochatState extends State<Videochat> {
   bool isScreenSharing = false;
   List<StreamSubscription> subscriptions = [];
 
-  final FirebaseService fs = FirebaseService();
+  // final FirebaseService fs = FirebaseService();
 
-  String? _firebaseUid;
-  DatabaseReference? _myWaitingDocRef;
+  // String? _firebaseUid;
+  // DatabaseReference? _myWaitingDocRef;
   StreamSubscription? _myWaitingSub;
   bool _isWaiting = false;
 
@@ -89,20 +89,20 @@ class _VideochatState extends State<Videochat> {
     ));
   }
 
-  Future<void> _initFirebase() async {
-    try {
-      _firebaseUid = await fs.ensureSignedInAnonymously();
-      if (_isHost && _isLobbyRequired) {
-        await fs.createSessionDocIfNotExists(
-          sessionName: widget.sessionDetails['sessionName']!,
-          hostUid: _firebaseUid!,
-        );
-      }
-      if (mounted) setState(() {});
-    } catch (e) {
-      debugPrint("Firebase init error: $e");
-    }
-  }
+  // Future<void> _initFirebase() async {
+  //   try {
+  //     _firebaseUid = await fs.ensureSignedInAnonymously();
+  //     if (_isHost && _isLobbyRequired) {
+  //       await fs.createSessionDocIfNotExists(
+  //         sessionName: widget.sessionDetails['sessionName']!,
+  //         hostUid: _firebaseUid!,
+  //       );
+  //     }
+  //     if (mounted) setState(() {});
+  //   } catch (e) {
+  //     debugPrint("Firebase init error: $e");
+  //   }
+  // }
 
   @override
   void dispose() {

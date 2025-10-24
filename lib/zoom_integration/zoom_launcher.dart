@@ -1,5 +1,5 @@
 // lib/zoom_launcher.dart
-import 'package:firebase_auth/firebase_auth.dart';
+// import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_zoom_videosdk/native/zoom_videosdk.dart';
 import 'package:zoom_module/zoom_integration/services/zoom_singleton.dart';
@@ -16,11 +16,16 @@ class ZoomLauncher {
   }) async {
     if (!isSDKInitialized) {
       try {
-        final initConfig = InitConfig(domain: "zoom.us", enableLog: true,);
+        final initConfig = InitConfig(
+          domain: "zoom.us",
+          enableLog: true,
+        );
         final result = await ZoomSDK.instance.initSdk(initConfig);
         debugPrint("SDK Init result: $result");
 
-        if (result == "Success" || result == "SDK is already initialized." || result=="SDK initialized successfully") {
+        if (result == "Success" ||
+            result == "SDK is already initialized." ||
+            result == "SDK initialized successfully") {
           isSDKInitialized = true;
         } else {
           // Fail loudly — do not allow proceeding to joinSession in bad state
@@ -44,7 +49,7 @@ class ZoomLauncher {
     isSDKInitialized = false;
   }
 
-  Future<void> signInWithFirebase() async {
-    await FirebaseAuth.instance.signInAnonymously();
-  }
+  // Future<void> signInWithFirebase() async {
+  //   await FirebaseAuth.instance.signInAnonymously();
+  // }
 }
